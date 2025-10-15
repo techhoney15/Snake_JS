@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PDF Knowledge Extractor</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+            padding: 40px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            font-weight: 300;
+        }
+
+        .header p {
+            font-size: 1.2em;
+            opacity: 0.9;
+        }
+
+        .main-content {
+            padding: 40px;
+        }
+
+        .upload-section {
+            border: 3px dashed #e0e0e0;
+            border-radius: 15px;
+            padding: 40px;
+            text-align: center;
+            margin-bottom: 30px;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .upload-section:hover {
+            border-color: #4facfe;
+            background-color: #f8f9ff;
+        }
+
+        .upload-section.dragover {
+            border-color: #4facfe;
+            background-color: #f0f8ff;
+            transform: scale(1.02);
+        }
+
+        .upload-icon {
+            font-size: 4em;
+            color: #4facfe;
+            margin-bottom: 20px;
+        }
+
+        .upload-text {
+            font-size: 1.3em;
+            color: #666;
+            margin-bottom: 20px;
+        }
+
+        .file-input {
+            display: none;
+        }
+
+        .upload-btn {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 25px;
+            font-size: 1.1em;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .upload-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(79, 172, 254, 0.3);
+        }
+
+        .process-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 25px;
+            font-size: 1.1em;
+            cursor: pointer;
+            margin-top: 20px;
+            transition: all 0.3s ease;
+            display: none;
+        }
+
+        .process-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            margin: 20px 0;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #4facfe;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .results {
+            display: none;
+            margin-top: 30px;
+        }
+
+        .result-section {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 25px;
+            margin-bottom: 20px;
+            border-left: 4px solid #4facfe;
+        }
+
+        .result-section h3 {
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 1.3em;
+        }
+
+        .metadata-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .metadata-item {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid #e0e0e0;
+        }
+
+        .metadata-label {
+            font-weight: bold;
+            color: #666;
+            font-size: 0.9em;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .metadata-value {
+            color: #333;
+            margin-top: 5px;
+        }
+
+        .key-sentences {
+            list-style: none;
+            padding: 0;
+        }
+
+        .key-sentences li {
+            background: white;
+            padding: 15px;
+            margin-bottom: 10px;
+            border-radius: 8px;
+            border-left: 3px solid #4facfe;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .entities-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 15px;
+        }
+
+        .entity-category {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid #e0e0e0;
+        }
+
+        .entity-category h4 {
+            color: #4facfe;
+            margin-bottom: 10px;
+            font-size: 1.1em;
+        }
+
+        .entity-list {
+            list-style: none;
+            padding: 0;
+        }
+
+        .entity-list li {
+            background: #f8f9fa;
+            padding: 8px 12px;
+            margin-bottom: 5px;
+            border-radius: 5px;
+            font-size: 0.9em;
+        }
+
+        .keywords {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .keyword {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-size: 0.9em;
+            font-weight: 500;
+        }
+
+        .qa-section {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 25px;
+            margin-top: 30px;
+        }
+
+        .qa-input {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 1em;
+            margin-bottom: 15px;
+            transition: border-color 0.3s ease;
+        }
+
+        .qa-input:focus {
+            outline: none;
+            border-color: #4facfe;
+        }
+
+        .qa-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 25px;
+            font-size: 1em;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .qa-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 16px rgba(102, 126, 234, 0.3);
+        }
+
+        .qa-result {
+            margin-top: 20px;
+            padding: 20px;
+            background: white;
+            border-radius: 10px;
+            border-left: 4px solid #4facfe;
+            display: none;
+        }
+
+        .qa-answer {
+            font-size: 1.1em;
+            color: #333;
+            margin-bottom: 10px;
+        }
+
+        .qa-confidence {
+            font-size: 0.9em;
+            color: #666;
+        }
+
+        .error {
+            background: #ffe6e6;
+            color: #d63031;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 20px 0;
+            border-left: 4px solid #d63031;
+        }
+
+        .file-info {
+            background: #e8f4fd;
+            color: #0066cc;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 20px 0;
+            display: none;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                margin: 10px;
+                border-radius: 15px;
+            }
+            
+            .header {
+                padding: 30px 20px;
+            }
+            
+            .header h1 {
+                font-size: 2em;
+            }
+            
+            .main-content {
+                padding: 20px;
+            }
+            
+            .metadata-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .entities-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📄 PDF Knowledge Extractor</h1>
+            <p>Upload a PDF document to extract text, summaries, key insights, and answer questions</p>
+        </div>
+
+        <div class="main-content">
+            <div class="upload-section" id="uploadSection">
+                <div class="upload-icon">📁</div>
+                <div class="upload-text">Drag and drop your PDF file here, or click to browse</div>
+                <input type="file" id="fileInput" class="file-input" accept=".pdf">
+                <button class="upload-btn" onclick="document.getElementById('fileInput').click()">
+                    Choose PDF File
+                </button>
+            </div>
+
+            <div class="file-info" id="fileInfo"></div>
+
+            <button class="process-btn" id="processBtn">Extract Knowledge</button>
+
+            <div class="loading" id="loading">
+                <div class="spinner"></div>
+                <p>Processing your PDF document...</p>
+            </div>
+
+            <div class="results" id="results">
+                <!-- Results will be populated here -->
+            </div>
+
+            <div class="qa-section" id="qaSection" style="display: none;">
+                <h3>Ask a Question</h3>
+                <p>Ask any question about the content of your PDF document:</p>
+                <input type="text" class="qa-input" id="questionInput" placeholder="What is this document about?">
+                <button class="qa-btn" onclick="askQuestion()">Ask Question</button>
+                <div class="qa-result" id="qaResult">
+                    <div class="qa-answer" id="qaAnswer"></div>
+                    <div class="qa-confidence" id="qaConfidence"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentText = '';
+        let currentMetadata = {};
+
+        // File upload handling
+        const uploadSection = document.getElementById('uploadSection');
+        const fileInput = document.getElementById('fileInput');
+        const fileInfo = document.getElementById('fileInfo');
+        const processBtn = document.getElementById('processBtn');
+        const loading = document.getElementById('loading');
+        const results = document.getElementById('results');
+        const qaSection = document.getElementById('qaSection');
+
+        // Drag and drop functionality
+        uploadSection.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadSection.classList.add('dragover');
+        });
+
+        uploadSection.addEventListener('dragleave', () => {
+            uploadSection.classList.remove('dragover');
+        });
+
+        uploadSection.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadSection.classList.remove('dragover');
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                handleFile(files[0]);
+            }
+        });
+
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                handleFile(e.target.files[0]);
+            }
+        });
+
+        function handleFile(file) {
+            if (file.type !== 'application/pdf') {
+                showError('Please select a PDF file.');
+                return;
+            }
+
+            fileInfo.innerHTML = `
+                <strong>Selected file:</strong> ${file.name}<br>
+                <strong>Size:</strong> ${(file.size / 1024 / 1024).toFixed(2)} MB
+            `;
+            fileInfo.style.display = 'block';
+            processBtn.style.display = 'inline-block';
+        }
+
+        processBtn.addEventListener('click', processPDF);
+
+        async function processPDF() {
+            const file = fileInput.files[0];
+            if (!file) {
+                showError('Please select a file first.');
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append('file', file);
+
+            loading.style.display = 'block';
+            results.style.display = 'none';
+            qaSection.style.display = 'none';
+
+            try {
+                const response = await fetch('/upload', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const data = await response.json();
+
+                if (data.error) {
+                    showError(data.error);
+                } else {
+                    displayResults(data);
+                    currentText = data.text;
+                    currentMetadata = data.metadata;
+                }
+            } catch (error) {
+                showError('Failed to process PDF: ' + error.message);
+            } finally {
+                loading.style.display = 'none';
+            }
+        }
+
+        function displayResults(data) {
+            const resultsDiv = document.getElementById('results');
+            
+            let html = `
+                <div class="result-section">
+                    <h3>📊 Document Statistics</h3>
+                    <div class="metadata-grid">
+                        <div class="metadata-item">
+                            <div class="metadata-label">Pages</div>
+                            <div class="metadata-value">${data.metadata.num_pages || 'N/A'}</div>
+                        </div>
+                        <div class="metadata-item">
+                            <div class="metadata-label">Words</div>
+                            <div class="metadata-value">${data.statistics.word_count || 'N/A'}</div>
+                        </div>
+                        <div class="metadata-item">
+                            <div class="metadata-label">Characters</div>
+                            <div class="metadata-value">${data.statistics.character_count || 'N/A'}</div>
+                        </div>
+                        <div class="metadata-item">
+                            <div class="metadata-label">Sentences</div>
+                            <div class="metadata-value">${data.statistics.sentence_count || 'N/A'}</div>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            if (data.metadata.title || data.metadata.author) {
+                html += `
+                    <div class="result-section">
+                        <h3>📋 Document Information</h3>
+                        <div class="metadata-grid">
+                `;
+                
+                if (data.metadata.title) {
+                    html += `
+                        <div class="metadata-item">
+                            <div class="metadata-label">Title</div>
+                            <div class="metadata-value">${data.metadata.title}</div>
+                        </div>
+                    `;
+                }
+                
+                if (data.metadata.author) {
+                    html += `
+                        <div class="metadata-item">
+                            <div class="metadata-label">Author</div>
+                            <div class="metadata-value">${data.metadata.author}</div>
+                        </div>
+                    `;
+                }
+                
+                if (data.metadata.subject) {
+                    html += `
+                        <div class="metadata-item">
+                            <div class="metadata-label">Subject</div>
+                            <div class="metadata-value">${data.metadata.subject}</div>
+                        </div>
+                    `;
+                }
+                
+                html += `</div></div>`;
+            }
+
+            if (data.summary) {
+                html += `
+                    <div class="result-section">
+                        <h3>📝 Summary</h3>
+                        <p>${data.summary}</p>
+                    </div>
+                `;
+            }
+
+            if (data.key_sentences && data.key_sentences.length > 0) {
+                html += `
+                    <div class="result-section">
+                        <h3>🔑 Key Sentences</h3>
+                        <ol class="key-sentences">
+                `;
+                data.key_sentences.forEach(sentence => {
+                    html += `<li>${sentence}</li>`;
+                });
+                html += `</ol></div>`;
+            }
+
+            if (data.entities && Object.keys(data.entities).length > 0) {
+                html += `
+                    <div class="result-section">
+                        <h3>🏷️ Named Entities</h3>
+                        <div class="entities-grid">
+                `;
+                
+                Object.entries(data.entities).forEach(([category, entities]) => {
+                    if (entities.length > 0) {
+                        html += `
+                            <div class="entity-category">
+                                <h4>${category}</h4>
+                                <ul class="entity-list">
+                        `;
+                        entities.forEach(entity => {
+                            html += `<li>${entity}</li>`;
+                        });
+                        html += `</ul></div>`;
+                    }
+                });
+                
+                html += `</div></div>`;
+            }
+
+            if (data.keywords && data.keywords.length > 0) {
+                html += `
+                    <div class="result-section">
+                        <h3>🏷️ Keywords</h3>
+                        <div class="keywords">
+                `;
+                data.keywords.forEach(keyword => {
+                    html += `<span class="keyword">${keyword}</span>`;
+                });
+                html += `</div></div>`;
+            }
+
+            resultsDiv.innerHTML = html;
+            results.style.display = 'block';
+            qaSection.style.display = 'block';
+        }
+
+        async function askQuestion() {
+            const question = document.getElementById('questionInput').value.trim();
+            if (!question) {
+                showError('Please enter a question.');
+                return;
+            }
+
+            if (!currentText) {
+                showError('Please process a PDF first.');
+                return;
+            }
+
+            try {
+                const response = await fetch('/ask', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        text: currentText,
+                        question: question
+                    })
+                });
+
+                const data = await response.json();
+
+                if (data.error) {
+                    showError(data.error);
+                } else {
+                    document.getElementById('qaAnswer').textContent = data.answer;
+                    document.getElementById('qaConfidence').textContent = `Confidence: ${(data.confidence * 100).toFixed(1)}%`;
+                    document.getElementById('qaResult').style.display = 'block';
+                }
+            } catch (error) {
+                showError('Failed to get answer: ' + error.message);
+            }
+        }
+
+        function showError(message) {
+            const errorDiv = document.createElement('div');
+            errorDiv.className = 'error';
+            errorDiv.textContent = message;
+            
+            // Remove existing error messages
+            const existingErrors = document.querySelectorAll('.error');
+            existingErrors.forEach(error => error.remove());
+            
+            // Insert new error message
+            const mainContent = document.querySelector('.main-content');
+            mainContent.insertBefore(errorDiv, mainContent.firstChild);
+            
+            // Auto-remove after 5 seconds
+            setTimeout(() => {
+                errorDiv.remove();
+            }, 5000);
+        }
+
+        // Allow Enter key to ask question
+        document.getElementById('questionInput').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                askQuestion();
+            }
+        });
+    </script>
+</body>
+</html>
